@@ -1,0 +1,29 @@
+SELECT
+    sourceip,
+    destinationip,
+    destinationport,
+    protocolname,
+    sum(bytes) AS total_bytes,
+    count(*) AS flow_count
+FROM flows
+WHERE sourceip IN
+(
+    SELECT sourceip
+    FROM events
+    WHERE
+        LOGSOURCETYPENAME(devicetype) = 'Microsoft Defender'
+        AND (
+            UTF8(payload) ILIKE '%malware%'
+            OR UTF8(payload) ILIKE '%trojan%'
+            OR UTF8(payload) ILIKE '%ransomware%'
+        )
+        LAST 24 HOURS
+)
+AND direction = 'L2R'
+GROUP BY
+    sourceip,
+    destinationip,
+    destinationport,
+    protocolname
+HAVING total_bytes > 500000000
+LAST 24 HOURS
